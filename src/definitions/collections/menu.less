@@ -1466,6 +1466,9 @@ Floated Menu / Item
         }
         .ui.overlay.collapsible.menu > .container {
             background: inherit;
+            border-width: 0;
+            border-style: inherit;
+            border-color: inherit;
         }
         .ui.overlay.collapsible.menu > .menu,
         .ui.overlay.collapsible.menu > .container > .menu {
@@ -1479,6 +1482,9 @@ Floated Menu / Item
             border-top: none;
             border-radius: 0 0 @borderRadius @borderRadius;
             box-shadow: @collapsibleOverlayBoxShadow;
+        }
+        .ui.overlay.collapsible.menu > .container > .menu {
+            border-width: @borderWidth;
         }
         .ui.overlay.inverted.collapsible.menu > .menu,
         .ui.overlay.inverted.collapsible.menu > .container > .menu,
