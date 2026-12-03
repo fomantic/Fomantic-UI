@@ -1502,6 +1502,22 @@ Floated Menu / Item
         .ui.overlay.text.inverted.collapsible.menu > .container > .menu {
             background: @invertedCollapsibleOverlayBackground;
         }
+
+        /* Fixed */
+        & when (@variationMenuFixed) {
+            .ui.fixed.collapsible.active.menu {
+                max-height: 100vh;
+                max-height: 100dvh;
+                overflow-y: auto;
+            }
+            .ui.fixed.overlay.collapsible.menu > .menu,
+            .ui.fixed.overlay.collapsible.menu > .container > .menu {
+                position: static;
+                border: none;
+                border-radius: 0;
+                box-shadow: none;
+            }
+        }
     }
 
     @keyframes collapsibleMenuShow {
