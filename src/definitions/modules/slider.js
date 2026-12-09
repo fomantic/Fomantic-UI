@@ -689,11 +689,14 @@
                         if (module.cache.max === undefined) {
                             const step = module.get.step();
                             const min = module.get.min();
-                            // (max - min) / step can carry floating-point noise, so a quotient
-                            // within a relative 1e-9 of an integer counts as divisible
+                            // (max - min) / step can carry floating-point noise. Accept a quotient
+                            // as an integer when its error is within a few ULPs of that quotient.
+                            // Using Number.EPSILON * |quotient| ties the tolerance to the magnitude
+                            // of the result so it handles both small steps (e.g. 0.000001) and large
+                            // ranges (e.g. max 8e8 with step 1) without accepting genuine off-grid bounds.
                             const quotient = step === 0 ? 0 : (settings.max - min) / step;
                             const nearest = Math.round(quotient);
-                            const divisible = step === 0 || Math.abs(quotient - nearest) <= 1e-9 * Math.max(1, Math.abs(quotient));
+                            const divisible = step === 0 || Math.abs(quotient - nearest) <= 4 * Number.EPSILON * Math.abs(quotient);
                             if (!divisible) {
                                 module.debug('Max value not divisible by given step. Increasing max value.', settings.max, step);
                             }
