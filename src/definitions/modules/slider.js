@@ -660,8 +660,14 @@
                             let decimalPlaces;
                             const step = module.get.step();
                             if (step !== 0) {
-                                const split = String(step).split('.');
-                                decimalPlaces = split.length === 2 ? split[1].length : 0;
+                                // Values sit on min, min + step, min + 2 * step, ...
+                                // so they need the decimal places of both step and min
+                                const countDecimals = function (number) {
+                                    const split = String(number).split('.');
+
+                                    return split.length === 2 ? split[1].length : 0;
+                                };
+                                decimalPlaces = Math.max(countDecimals(step), countDecimals(module.get.min()));
                             } else {
                                 decimalPlaces = settings.decimalPlaces;
                             }
