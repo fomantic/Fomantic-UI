@@ -663,7 +663,11 @@
                                 // Values sit on min, min + step, min + 2 * step, ...
                                 // so they need the decimal places of both step and min
                                 const countDecimals = function (number) {
-                                    const split = String(number).split('.');
+                                    const str = String(number);
+                                    if (str.indexOf('e-') !== -1) {
+                                        return parseInt(str.split('e-')[1], 10);
+                                    }
+                                    const split = str.split('.');
 
                                     return split.length === 2 ? split[1].length : 0;
                                 };
@@ -685,8 +689,10 @@
                         if (module.cache.max === undefined) {
                             const step = module.get.step();
                             const min = module.get.min();
-                            const precision = module.get.precision();
-                            const quotient = step === 0 ? 0 : Math.floor(Math.round(((settings.max - min) / step) * precision) / precision);
+                            // Use a fixed 1e9 tolerance for quotient rounding so floating-point noise
+                            // in (max - min) / step does not floor to the wrong integer when
+                            // display precision (get.precision()) is very large.
+                            const quotient = step === 0 ? 0 : Math.floor(Math.round(((settings.max - min) / step) * 1e9) / 1e9);
                             const remainder = step === 0 ? 0 : (settings.max - min) % step;
                             if (remainder > 0) {
                                 module.debug('Max value not divisible by given step. Increasing max value.', settings.max, step);
@@ -702,8 +708,9 @@
                     numLabels: function () {
                         if (module.cache.numLabels === undefined) {
                             const step = module.get.step();
-                            const precision = module.get.precision();
-                            const value = Math.round(((module.get.max() - module.get.min()) / (step === 0 ? 1 : step)) * precision) / precision;
+                            // Count steps as a plain integer; using display precision here amplifies
+                            // floating-point noise and can produce non-integer label counts.
+                            const value = step === 0 ? 1 : Math.round((module.get.max() - module.get.min()) / step);
                             module.debug('Determined that there should be ' + value + ' labels');
                             module.cache.numLabels = value;
                         }
