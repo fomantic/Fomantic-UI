@@ -693,11 +693,12 @@
                             // as an integer when it is within the rounding error of the inputs:
                             // a few ULPs of the quotient itself, plus the representation error of
                             // max and min carried through the subtraction (1.2 - 1.1 = 0.09999999999999987).
-                            // Both terms scale with the values, so small steps (0.000001), large ranges
-                            // (max 8e8 with step 1) and genuine off-grid bounds are all handled.
+                            // Use max(|max|, |min|) rather than |max| + |min| so that a large but
+                            // exact offset (min=1e15, max=1e15+10.25, step=1) does not inflate the
+                            // tolerance to 0.44, which would wrongly accept the 0.25-step remainder.
                             const quotient = step === 0 ? 0 : (settings.max - min) / step;
                             const nearest = Math.round(quotient);
-                            const tolerance = step === 0 ? 0 : Number.EPSILON * (2 * Math.abs(quotient) + (Math.abs(settings.max) + Math.abs(min)) / Math.abs(step));
+                            const tolerance = step === 0 ? 0 : Number.EPSILON * (2 * Math.abs(quotient) + Math.max(Math.abs(settings.max), Math.abs(min)) / Math.abs(step));
                             const divisible = step === 0 || Math.abs(quotient - nearest) <= tolerance;
                             if (!divisible) {
                                 module.debug('Max value not divisible by given step. Increasing max value.', settings.max, step);
