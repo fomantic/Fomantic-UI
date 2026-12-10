@@ -690,13 +690,15 @@
                             const step = module.get.step();
                             const min = module.get.min();
                             // (max - min) / step can carry floating-point noise. Accept a quotient
-                            // as an integer when its error is within a few ULPs of that quotient.
-                            // Using Number.EPSILON * |quotient| ties the tolerance to the magnitude
-                            // of the result so it handles both small steps (e.g. 0.000001) and large
-                            // ranges (e.g. max 8e8 with step 1) without accepting genuine off-grid bounds.
+                            // as an integer when it is within the rounding error of the inputs:
+                            // a few ULPs of the quotient itself, plus the representation error of
+                            // max and min carried through the subtraction (1.2 - 1.1 = 0.09999999999999987).
+                            // Both terms scale with the values, so small steps (0.000001), large ranges
+                            // (max 8e8 with step 1) and genuine off-grid bounds are all handled.
                             const quotient = step === 0 ? 0 : (settings.max - min) / step;
                             const nearest = Math.round(quotient);
-                            const divisible = step === 0 || Math.abs(quotient - nearest) <= 4 * Number.EPSILON * Math.abs(quotient);
+                            const tolerance = step === 0 ? 0 : Number.EPSILON * (2 * Math.abs(quotient) + (Math.abs(settings.max) + Math.abs(min)) / Math.abs(step));
+                            const divisible = step === 0 || Math.abs(quotient - nearest) <= tolerance;
                             if (!divisible) {
                                 module.debug('Max value not divisible by given step. Increasing max value.', settings.max, step);
                             }
