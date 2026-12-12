@@ -204,11 +204,10 @@
                             $labels = $module.append('<ul class="auto labels"></ul>').find('.labels');
                         }
                         const step = module.get.step();
-                        const precision = module.get.precision();
                         const len = module.get.numLabels();
                         const ignoreLabels = len - (settings.autoAdjustLabels !== 'fixed' ? 0 : module.get.max().toString().length + 4);
                         for (let i = 0; i <= len; i++) {
-                            const stepValue = Math.round(((i * (step === 0 ? 1 : step)) + module.get.min()) * precision) / precision;
+                            const stepValue = module.get.gridValue(i * (step === 0 ? 1 : step));
                             const labelText = module.get.label(i, stepValue);
                             const showLabel = settings.restrictedLabels.length === 0 || settings.restrictedLabels.includes(labelText);
                             const $label = labelText !== '' && (showLabel || settings.showLabelTicks === 'always')
@@ -660,17 +659,58 @@
                             let decimalPlaces;
                             const step = module.get.step();
                             if (step !== 0) {
-                                const split = String(step).split('.');
-                                decimalPlaces = split.length === 2 ? split[1].length : 0;
+                                // Values sit on min, min + step, min + 2 * step, ...
+                                // so they need the decimal places of both step and min
+                                const countDecimals = function (number) {
+                                    const [mantissa, exponent] = String(number).split('e');
+                                    const split = mantissa.split('.');
+                                    const decimals = split.length === 2 ? split[1].length : 0;
+
+                                    return Math.max(0, decimals - (exponent === undefined ? 0 : Number.parseInt(exponent, 10)));
+                                };
+                                const stepDecimals = countDecimals(step);
+                                // Use the larger of step and min decimal places, capped at 308
+                                // to prevent 10 ** decimalPlaces from overflowing to Infinity.
+                                decimalPlaces = Math.min(Math.max(stepDecimals, countDecimals(module.get.min())), 308);
+                                module.cache.stepDecimals = Math.min(stepDecimals, 308);
                             } else {
                                 decimalPlaces = settings.decimalPlaces;
+                                module.cache.stepDecimals = decimalPlaces;
                             }
                             const precision = 10 ** decimalPlaces;
                             module.debug('Precision determined', precision);
                             module.cache.precision = precision;
+                            module.cache.decimalPlaces = decimalPlaces;
                         }
 
                         return module.cache.precision;
+                    },
+                    roundedValue: function (value, decimalPlaces) {
+                        // Round through the decimal string: multiplying by a huge precision
+                        // moves grid values such as 5 off the grid (5 * 1e24 / 1e24).
+                        // toFixed stops at 100 digits; beyond that the value is kept as is.
+                        return decimalPlaces <= 100 ? Number(value.toFixed(decimalPlaces)) : value;
+                    },
+                    gridValue: function (offset) {
+                        // offset is a multiple of step. Round it to the step's decimal places, then
+                        // add min as exact decimals: adding floats first gives 4.999999999999999
+                        // for 5 + 9e-24, and rounding afterwards can't fix noise below 1e-16.
+                        module.get.precision();
+                        const { stepDecimals } = module.cache;
+                        const parseDecimal = function (text) {
+                            const [mantissa, exponent = '0'] = text.split('e');
+                            const [whole, fraction = ''] = mantissa.split('.');
+                            const scale = fraction.length - Number.parseInt(exponent, 10);
+                            const digits = BigInt(whole + fraction);
+
+                            return scale < 0 ? [digits * 10n ** BigInt(-scale), 0] : [digits, scale];
+                        };
+                        const [offsetDigits, offsetScale] = parseDecimal(stepDecimals <= 100 ? offset.toFixed(stepDecimals) : String(offset));
+                        const [minDigits, minScale] = parseDecimal(String(module.get.min()));
+                        const scale = Math.max(offsetScale, minScale);
+                        const sum = (offsetDigits * 10n ** BigInt(scale - offsetScale)) + (minDigits * 10n ** BigInt(scale - minScale));
+
+                        return Number(sum + 'e-' + scale);
                     },
                     min: function () {
                         return settings.min;
@@ -679,13 +719,23 @@
                         if (module.cache.max === undefined) {
                             const step = module.get.step();
                             const min = module.get.min();
-                            const precision = module.get.precision();
-                            const quotient = step === 0 ? 0 : Math.floor(Math.round(((settings.max - min) / step) * precision) / precision);
-                            const remainder = step === 0 ? 0 : (settings.max - min) % step;
-                            if (remainder > 0) {
+                            // (max - min) / step can carry floating-point noise. Accept a quotient
+                            // as an integer when it is within the rounding error of the inputs:
+                            // a few ULPs of the quotient itself, plus the representation error of
+                            // max and min carried through the subtraction (1.2 - 1.1 = 0.09999999999999987).
+                            // Use max(|max|, |min|) rather than |max| + |min| so that a large but
+                            // exact offset (min=1e15, max=1e15+10.25, step=1) does not inflate the
+                            // tolerance to 0.44, which would wrongly accept the 0.25-step remainder.
+                            const quotient = step === 0 ? 0 : (settings.max - min) / step;
+                            const nearest = Math.round(quotient);
+                            const tolerance = step === 0 ? 0 : Number.EPSILON * (2 * Math.abs(quotient) + Math.max(Math.abs(settings.max), Math.abs(min)) / Math.abs(step));
+                            const divisible = step === 0 || Math.abs(quotient - nearest) <= tolerance;
+                            if (!divisible) {
                                 module.debug('Max value not divisible by given step. Increasing max value.', settings.max, step);
                             }
-                            module.cache.max = remainder === 0 ? settings.max : min + quotient * step;
+                            // A range shorter than one step still keeps one step, so the range never collapses to zero width
+                            const steps = quotient > 0 && quotient < 1 ? 1 : Math.floor(quotient);
+                            module.cache.max = divisible ? settings.max : min + steps * step;
                         }
 
                         return module.cache.max;
@@ -696,8 +746,12 @@
                     numLabels: function () {
                         if (module.cache.numLabels === undefined) {
                             const step = module.get.step();
+                            const range = module.get.max() - module.get.min();
+                            // Count steps as a plain integer; using display precision here amplifies
+                            // floating-point noise and can produce non-integer label counts.
+                            // Without a step, labels stay one per unit as before.
                             const precision = module.get.precision();
-                            const value = Math.round(((module.get.max() - module.get.min()) / (step === 0 ? 1 : step)) * precision) / precision;
+                            const value = step === 0 ? Math.round(range * precision) / precision : Math.round(range / step);
                             module.debug('Determined that there should be ' + value + ' labels');
                             module.cache.numLabels = value;
                         }
@@ -913,7 +967,6 @@
                         return module.is.vertical() ? clickY : clickX;
                     },
                     value: function (position) {
-                        const precision = module.get.precision();
                         const startPos = module.is.reversed() ? module.get.trackEndPos() : module.get.trackStartPos();
                         const endPos = module.is.reversed() ? module.get.trackStartPos() : module.get.trackEndPos();
                         const ratio = (position - startPos) / (endPos - startPos);
@@ -929,7 +982,7 @@
                         // (like 35 * .01 = 0.35000000000000003)
                         module.verbose('Cutting off additional decimal places');
 
-                        return Math.round((difference + module.get.min()) * precision) / precision;
+                        return module.get.gridValue(difference);
                     },
                     keyMovement: function (event) {
                         const key = event.which;
@@ -1103,8 +1156,8 @@
                         let thumbVal = module.thumbVal || module.get.min();
                         let secondThumbVal = module.secondThumbVal || module.get.min();
                         if (settings.showThumbTooltip) {
-                            const precision = module.get.precision();
-                            $targetThumb.attr('data-tooltip', Math.round(newValue * precision) / precision);
+                            module.get.precision();
+                            $targetThumb.attr('data-tooltip', module.get.roundedValue(newValue, module.cache.decimalPlaces));
                         }
                         if (module.is.range()) {
                             if (!$targetThumb.hasClass('second')) {
