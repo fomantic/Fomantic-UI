@@ -670,9 +670,9 @@
                                     return Math.max(0, decimals - (exponent === undefined ? 0 : Number.parseInt(exponent, 10)));
                                 };
                                 const stepDecimals = countDecimals(step);
-                                // Digits of min more than 17 places below the step cannot show up in any value
-                                // on the grid, and counting them all (Number.MIN_VALUE has 324) overflows 10 ** places
-                                decimalPlaces = Math.max(stepDecimals, Math.min(countDecimals(module.get.min()), stepDecimals + 17));
+                                // Use the larger of step and min decimal places, capped at 308
+                                // to prevent 10 ** decimalPlaces from overflowing to Infinity.
+                                decimalPlaces = Math.min(Math.max(stepDecimals, countDecimals(module.get.min())), 308);
                             } else {
                                 decimalPlaces = settings.decimalPlaces;
                             }
