@@ -663,15 +663,16 @@
                                 // Values sit on min, min + step, min + 2 * step, ...
                                 // so they need the decimal places of both step and min
                                 const countDecimals = function (number) {
-                                    const str = String(number);
-                                    if (str.includes('e-')) {
-                                        return Number.parseInt(str.split('e-')[1], 10);
-                                    }
-                                    const split = str.split('.');
+                                    const [mantissa, exponent] = String(number).split('e');
+                                    const split = mantissa.split('.');
+                                    const decimals = split.length === 2 ? split[1].length : 0;
 
-                                    return split.length === 2 ? split[1].length : 0;
+                                    return Math.max(0, decimals - (exponent === undefined ? 0 : Number.parseInt(exponent, 10)));
                                 };
-                                decimalPlaces = Math.max(countDecimals(step), countDecimals(module.get.min()));
+                                const stepDecimals = countDecimals(step);
+                                // Digits of min more than 17 places below the step cannot show up in any value
+                                // on the grid, and counting them all (Number.MIN_VALUE has 324) overflows 10 ** places
+                                decimalPlaces = Math.max(stepDecimals, Math.min(countDecimals(module.get.min()), stepDecimals + 17));
                             } else {
                                 decimalPlaces = settings.decimalPlaces;
                             }
@@ -703,7 +704,9 @@
                             if (!divisible) {
                                 module.debug('Max value not divisible by given step. Increasing max value.', settings.max, step);
                             }
-                            module.cache.max = divisible ? settings.max : min + Math.floor(quotient) * step;
+                            // A range shorter than one step still keeps one step, so the range never collapses to zero width
+                            const steps = quotient > 0 && quotient < 1 ? 1 : Math.floor(quotient);
+                            module.cache.max = divisible ? settings.max : min + steps * step;
                         }
 
                         return module.cache.max;
