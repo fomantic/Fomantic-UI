@@ -207,7 +207,7 @@
                         const len = module.get.numLabels();
                         const ignoreLabels = len - (settings.autoAdjustLabels !== 'fixed' ? 0 : module.get.max().toString().length + 4);
                         for (let i = 0; i <= len; i++) {
-                            const stepValue = module.get.gridValue(i * (step === 0 ? 1 : step));
+                            const stepValue = module.get.gridValue(i * (step === 0 ? 1 : step), step !== 0 ? i : undefined);
                             const labelText = module.get.label(i, stepValue);
                             const showLabel = settings.restrictedLabels.length === 0 || settings.restrictedLabels.includes(labelText);
                             const $label = labelText !== '' && (showLabel || settings.showLabelTicks === 'always')
@@ -691,7 +691,7 @@
                         // toFixed stops at 100 digits; beyond that the value is kept as is.
                         return decimalPlaces <= 100 ? Number(value.toFixed(decimalPlaces)) : value;
                     },
-                    gridValue: function (offset) {
+                    gridValue: function (offset, stepCount) {
                         // offset is a multiple of step. Round it to the step's decimal places, then
                         // add min as exact decimals: adding floats first gives 4.999999999999999
                         // for 5 + 9e-24, and rounding afterwards can't fix noise below 1e-16.
@@ -709,7 +709,16 @@
 
                             return scale < 0 ? [digits * 10n ** BigInt(-scale), 0] : [digits, scale];
                         };
-                        const [offsetDigits, offsetScale] = parseDecimal(stepDecimals <= 100 ? offset.toFixed(stepDecimals) : String(offset));
+                        // When a step count is provided, multiply step in decimal to avoid float noise
+                        // (e.g., 3 * 1.5e-101 => 4.5000000000000005e-101 as a float, 4.5e-101 exactly).
+                        let offsetDigits;
+                        let offsetScale;
+                        if (stepCount !== undefined && Number.isInteger(stepCount)) {
+                            const [stepBigInt, stepScale] = parseDecimal(String(module.get.step()));
+                            [offsetDigits, offsetScale] = [BigInt(stepCount) * stepBigInt, stepScale];
+                        } else {
+                            [offsetDigits, offsetScale] = parseDecimal(stepDecimals <= 100 ? offset.toFixed(stepDecimals) : String(offset));
+                        }
                         const [minDigits, minScale] = parseDecimal(String(module.get.min()));
                         const scale = Math.max(offsetScale, minScale);
                         const sum = (offsetDigits * 10n ** BigInt(scale - offsetScale)) + (minDigits * 10n ** BigInt(scale - minScale));
@@ -738,13 +747,13 @@
                             // compared to the range (1000.3 - 1000.1 = 0.19999999999993179), so also
                             // accept max when it equals the exact decimal grid point nearest to it.
                             const nearestOffset = nearest * step;
-                            const divisible = step === 0 || residual <= tolerance || (isFinite(nearestOffset) && module.get.gridValue(nearestOffset) === settings.max);
+                            const divisible = step === 0 || residual <= tolerance || (Number.isFinite(nearestOffset) && module.get.gridValue(nearestOffset, nearest) === settings.max);
                             if (!divisible) {
                                 module.debug('Max value not divisible by given step. Increasing max value.', settings.max, step);
                             }
                             // A range shorter than one step still keeps one step, so the range never collapses to zero width
                             const steps = quotient > 0 && quotient < 1 ? 1 : Math.floor(quotient);
-                            module.cache.max = divisible ? settings.max : min + steps * step;
+                            module.cache.max = divisible ? settings.max : module.get.gridValue(steps * step, steps);
                         }
 
                         return module.cache.max;
@@ -982,7 +991,8 @@
                         const range = module.get.max() - module.get.min();
                         const step = module.get.step();
                         const value = ratio * range;
-                        const difference = step === 0 ? value : Math.round(value / step) * step;
+                        const stepCount = step === 0 ? undefined : Math.round(value / step);
+                        const difference = step === 0 ? value : stepCount * step;
                         module.verbose('Determined value based upon position: ' + position + ' as: ' + value);
                         if (value !== difference) {
                             module.verbose('Rounding value to closest step: ' + difference);
@@ -991,7 +1001,7 @@
                         // (like 35 * .01 = 0.35000000000000003)
                         module.verbose('Cutting off additional decimal places');
 
-                        return module.get.gridValue(difference);
+                        return module.get.gridValue(difference, stepCount);
                     },
                     keyMovement: function (event) {
                         const key = event.which;
