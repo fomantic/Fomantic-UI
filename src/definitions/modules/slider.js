@@ -695,7 +695,11 @@
                         // offset is a multiple of step. Round it to the step's decimal places, then
                         // add min as exact decimals: adding floats first gives 4.999999999999999
                         // for 5 + 9e-24, and rounding afterwards can't fix noise below 1e-16.
-                        module.get.precision();
+                        const precision = module.get.precision();
+                        if (module.get.step() === 0) {
+                            // Unstepped sliders keep rounding the final value to decimalPlaces, not just the offset
+                            return Math.round((offset + module.get.min()) * precision) / precision;
+                        }
                         const { stepDecimals } = module.cache;
                         const parseDecimal = function (text) {
                             const [mantissa, exponent = '0'] = text.split('e');
@@ -730,7 +734,10 @@
                             const nearest = Math.round(quotient);
                             const residual = step === 0 ? 0 : Math.abs(range - nearest * step);
                             const tolerance = 50 * Number.EPSILON * Math.abs(range);
-                            const divisible = step === 0 || residual <= tolerance;
+                            // The subtraction above can lose more than that when min and max are large
+                            // compared to the range (1000.3 - 1000.1 = 0.19999999999993179), so also
+                            // accept max when it equals the exact decimal grid point nearest to it.
+                            const divisible = step === 0 || residual <= tolerance || module.get.gridValue(nearest * step) === settings.max;
                             if (!divisible) {
                                 module.debug('Max value not divisible by given step. Increasing max value.', settings.max, step);
                             }
