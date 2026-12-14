@@ -737,7 +737,8 @@
                             // The subtraction above can lose more than that when min and max are large
                             // compared to the range (1000.3 - 1000.1 = 0.19999999999993179), so also
                             // accept max when it equals the exact decimal grid point nearest to it.
-                            const divisible = step === 0 || residual <= tolerance || module.get.gridValue(nearest * step) === settings.max;
+                            const nearestOffset = nearest * step;
+                            const divisible = step === 0 || residual <= tolerance || (isFinite(nearestOffset) && module.get.gridValue(nearestOffset) === settings.max);
                             if (!divisible) {
                                 module.debug('Max value not divisible by given step. Increasing max value.', settings.max, step);
                             }
