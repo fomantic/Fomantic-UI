@@ -700,6 +700,10 @@
                             // Unstepped sliders keep rounding the final value to decimalPlaces, not just the offset
                             return Math.round((offset + module.get.min()) * precision) / precision;
                         }
+                        if (!Number.isFinite(offset)) {
+                            // Infinity and NaN have no decimal digits to parse
+                            return offset + module.get.min();
+                        }
                         const { stepDecimals } = module.cache;
                         const parseDecimal = function (text) {
                             const [mantissa, exponent = '0'] = text.split('e');
@@ -753,7 +757,9 @@
                             }
                             // A range shorter than one step still keeps one step, so the range never collapses to zero width
                             const steps = quotient > 0 && quotient < 1 ? 1 : Math.floor(quotient);
-                            module.cache.max = divisible ? settings.max : module.get.gridValue(steps * step, steps);
+                            // A step count that overflows (step 1e-308 over a range of 20) can't be
+                            // parsed as decimals, and every value is on such a fine grid anyway
+                            module.cache.max = divisible || !Number.isFinite(steps) ? settings.max : module.get.gridValue(steps * step, steps);
                         }
 
                         return module.cache.max;
@@ -992,7 +998,8 @@
                         const step = module.get.step();
                         const value = ratio * range;
                         const stepCount = step === 0 ? undefined : Math.round(value / step);
-                        const difference = step === 0 ? value : stepCount * step;
+                        // A step so fine that the step count overflows leaves the value as is
+                        const difference = step === 0 || !Number.isFinite(stepCount) ? value : stepCount * step;
                         module.verbose('Determined value based upon position: ' + position + ' as: ' + value);
                         if (value !== difference) {
                             module.verbose('Rounding value to closest step: ' + difference);
