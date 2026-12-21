@@ -689,7 +689,16 @@
                         // Round through the decimal string: multiplying by a huge precision
                         // moves grid values such as 5 off the grid (5 * 1e24 / 1e24).
                         // toFixed stops at 100 digits; beyond that the value is kept as is.
-                        return decimalPlaces <= 100 ? Number(value.toFixed(decimalPlaces)) : value;
+                        // read.metadata() can hand over a numeric string such as "5.0"
+                        const number = Number(value);
+                        if (module.get.step() === 0) {
+                            // Unstepped sliders round like determine.value, so the tooltip doesn't change on release
+                            const precision = module.get.precision();
+
+                            return Math.round(number * precision) / precision;
+                        }
+
+                        return decimalPlaces <= 100 ? Number(number.toFixed(decimalPlaces)) : number;
                     },
                     gridValue: function (offset, stepCount) {
                         // offset is a multiple of step. Round it to the step's decimal places, then
@@ -736,22 +745,17 @@
                         if (module.cache.max === undefined) {
                             const step = module.get.step();
                             const min = module.get.min();
-                            // Accept max as on-grid when the residual |(max-min) - nearest*step|
-                            // is within 50 ULPs of (max-min). This covers rounding in max, min,
-                            // step, and the division without growing with the magnitude of min,
-                            // so min=1e15, max=1e15+10.125, step=1 correctly rounds down to 1e15+10
-                            // while min=1.1, max=1.2, step=0.1 (true quotient 1, computed 0.9999...)
-                            // is accepted.
+                            // Max is on the grid when min + nearest * step lands on it, either as floats
+                            // (step 1/3 over 0..1) or as exact decimals (1.1 + 0.1 is 1.2000000000000002
+                            // as floats, and 1000.3 - 1000.1 is 0.19999999999993179). A tolerance on the
+                            // residual would also accept distinct off-grid values such as 1e15 + 0.125.
                             const range = settings.max - min;
                             const quotient = step === 0 ? 0 : range / step;
                             const nearest = Math.round(quotient);
-                            const residual = step === 0 ? 0 : Math.abs(range - nearest * step);
-                            const tolerance = 50 * Number.EPSILON * Math.abs(range);
-                            // The subtraction above can lose more than that when min and max are large
-                            // compared to the range (1000.3 - 1000.1 = 0.19999999999993179), so also
-                            // accept max when it equals the exact decimal grid point nearest to it.
                             const nearestOffset = nearest * step;
-                            const divisible = step === 0 || residual <= tolerance || (Number.isFinite(nearestOffset) && module.get.gridValue(nearestOffset, nearest) === settings.max);
+                            const divisible = step === 0
+                                || min + nearestOffset === settings.max
+                                || (Number.isFinite(nearestOffset) && module.get.gridValue(nearestOffset, nearest) === settings.max);
                             if (!divisible) {
                                 module.debug('Max value not divisible by given step. Increasing max value.', settings.max, step);
                             }
