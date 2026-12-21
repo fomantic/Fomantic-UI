@@ -762,8 +762,13 @@
                             // A range shorter than one step still keeps one step, so the range never collapses to zero width
                             const steps = quotient > 0 && quotient < 1 ? 1 : Math.floor(quotient);
                             // A step count that overflows (step 1e-308 over a range of 20) can't be
-                            // parsed as decimals, and every value is on such a fine grid anyway
-                            module.cache.max = divisible || !Number.isFinite(steps) ? settings.max : module.get.gridValue(steps * step, steps);
+                            // parsed as decimals, and every value is on such a fine grid anyway.
+                            // When divisible, use gridValue(nearest) rather than settings.max so that
+                            // goto.max and endpoint dragging both use the same grid representation
+                            // (e.g. step 1/3 gives gridValue 0.9999... for 3 steps, not 1).
+                            module.cache.max = !Number.isFinite(steps) || step === 0
+                                ? settings.max
+                                : (divisible ? module.get.gridValue(nearestOffset, nearest) : module.get.gridValue(steps * step, steps));
                         }
 
                         return module.cache.max;
