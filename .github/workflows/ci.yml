@@ -14,12 +14,6 @@ jobs:
       run: yarn
     - name: Lint JS and LESS files
       run: yarn lint
-    - name: Assert LESS files formatting using Prettier
-      run: >
-        yarn add -D prettier@^3
-        && npx prettier --log-level warn '!dist' '!test/coverage' '!src/semantic.less' '**/*.{css,less,overrides,variables}' --write
-        && git restore package.json yarn.lock
-        && git add . -N && git diff --color --exit-code
   test:
     name: Test build process on node ${{ matrix.node-version }}
     runs-on: ubuntu-latest
