@@ -58,8 +58,7 @@
     "gulp-tap": "^1.0.1",
     "gulp-uglify": "^3.0.1",
     "inquirer": "^8.2.0",
-    "jquery": "^3.4.0",
-    "js-yaml": "^4.1.0",
+    "jquery": "^3.4.0 || ^4.0.0",
     "less": "^3.12.0 || ^4.0.0",
     "map-stream": "^0.1.0",
     "merge-stream": "^2.0.0",
@@ -87,8 +86,10 @@
     "npm": ">=10"
   },
   "resolutions": {
-    "brace-expansion": "^2.0.2",
-    "glob": "^10.5.0"
+    "brace-expansion": "^2.0.3",
+    "glob": "^10.5.0",
+    "minimatch": "^9.0.7",
+    "picomatch": "^4.0.4"
   },
   "title": "Fomantic UI",
   "style": "dist/semantic.css"
