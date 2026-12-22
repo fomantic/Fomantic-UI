@@ -2,23 +2,16 @@
              Set-up
 *******************************/
 
-const
-    // npm dependencies
-    extend          = require('extend'),
-    requireDotFile  = require('require-dot-file'),
+// npm dependencies
+const extend = require('extend');
+const requireDotFile = require('require-dot-file');
 
-    // semantic.json defaults
-    defaults        = require('./defaults'),
-    config          = require('./project/config')
-;
+// semantic.json defaults
+const defaults = require('./defaults');
+const config = require('./project/config');
 
-let
-    // Final config object
-    gulpConfig,
-
-    // semantic.json settings
-    userConfig
-;
+// semantic.json settings
+let userConfig;
 
 /*******************************
           User Config
@@ -37,7 +30,7 @@ try {
 }
 
 // extend user config with defaults
-gulpConfig = !userConfig
+const gulpConfig = !userConfig
     ? extend(true, {}, defaults)
     : extend(false, {}, defaults, userConfig);
 

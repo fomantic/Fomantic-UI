@@ -1,23 +1,25 @@
-const
-    browserslist = require('browserslist'),
-    console = require('@fomantic/better-console'),
-    config  = require('./user'),
-    release = require('./project/release')
-;
+const browserslist = require('browserslist');
+const console = require('@fomantic/better-console');
+const config = require('./user');
+const release = require('./project/release');
 
-let defaultBrowsers = browserslist(browserslist.defaults);
-let userBrowsers = browserslist();
-let hasBrowserslistConfig = JSON.stringify(defaultBrowsers) !== JSON.stringify(userBrowsers);
+const defaultBrowsers = browserslist(browserslist.defaults);
+const userBrowsers = browserslist();
+const hasBrowserslistConfig = JSON.stringify(defaultBrowsers) !== JSON.stringify(userBrowsers);
 
-let prefix = config.prefix || {};
+const prefix = config.prefix || {};
 if (!prefix.overrideBrowserslist && !hasBrowserslistConfig) {
     prefix.overrideBrowserslist = [
-        'last 2 Chrome versions',
-        'last 2 Firefox versions',
-        'last 2 Safari versions',
-        'last 4 iOS major versions',
-        'last 4 Android major versions',
-        'last 4 ChromeAndroid versions',
+        'chrome >= 108',
+        'edge >= 108',
+        'safari >= 15.4',
+        'firefox >= 101',
+        'opera >= 80',
+        'samsung >= 21',
+        'ios >= 15.4',
+        'android >= 10',
+        '>0.3%',
+        'not dead',
     ];
 }
 
@@ -101,12 +103,10 @@ module.exports = {
         plumber: {
             less: {
                 errorHandler: function (error) {
-                    let
-                        regExp = {
-                            variable: /@(\S.*?)\s/,
-                        },
-                        element
-                    ;
+                    const regExp = {
+                        variable: /@(\S.*?)\s/,
+                    };
+                    let element;
                     if (error && error.filename && /theme.less/.test(error.filename)) {
                         if (error.line === 9) {
                             element = regExp.variable.exec(error.message)[1];

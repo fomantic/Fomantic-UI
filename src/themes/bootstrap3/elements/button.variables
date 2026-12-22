@@ -10,9 +10,9 @@
     sans-serif;
 @textTransform: none;
 @fontWeight: @normal;
-@textColor: rgba(51, 51, 51, 1);
+@textColor: rgb(51 51 51 / 1);
 
-@borderRadius: @4px;
+@borderRadius: @absolute4px;
 
 @lineHeight: 1.42857;
 @verticalPadding: 0.8571em;
@@ -21,9 +21,8 @@
 @backgroundColor: @white;
 @backgroundImage: none;
 
-@borderBoxShadowColor: rgba(0, 0, 0, 0.14);
+@borderBoxShadowColor: rgb(0 0 0 / 0.14);
 
-@green: #5cb85c;
 @red: #d9534f;
 @blue: #337ab7;
 @green: #60b044;
@@ -42,7 +41,7 @@
 @basicHoverBackground: transparent;
 @basicDownBoxShadow:
     0 0 0 1px #adadad inset,
-    0 3px 5px rgba(0, 0, 0, 0.125) inset;
+    0 3px 5px rgb(0 0 0 / 0.125) inset;
 
 @groupButtonOffset: 0 0 0 -1px;
 @verticalGroupOffset: 0 0 -1px 0;
@@ -55,7 +54,7 @@
 @downBackgroundColor: #e6e6e6;
 @downBoxShadow:
     0 0 0 1px #adadad inset,
-    0 3px 5px rgba(0, 0, 0, 0.125) inset;
+    0 3px 5px rgb(0 0 0 / 0.125) inset;
 
 @activeBackgroundColor: #e6e6e6;
 

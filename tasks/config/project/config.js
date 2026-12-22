@@ -2,12 +2,10 @@
             Set-up
 *******************************/
 
-const
-    fs       = require('fs'),
-    path     = require('path'),
+const fs = require('node:fs');
+const path = require('node:path');
 
-    defaults = require('../defaults')
-;
+const defaults = require('../defaults');
 
 /*******************************
             Exports
@@ -16,26 +14,22 @@ const
 module.exports = {
 
     getPath: function (file, directory) {
-        let
-            configPath,
-            walk = function (directory) {
-                let
-                    nextDirectory = path.resolve(path.join(directory, path.sep, '..')),
-                    currentPath   = path.normalize(path.join(directory, file))
-                ;
-                if (fs.existsSync(currentPath)) {
-                    // found the file
-                    configPath = path.normalize(directory);
-                } else {
-                    // reached file system root, let's stop
-                    if (nextDirectory === directory) {
-                        return;
-                    }
-                    // otherwise recurse
-                    walk(nextDirectory, file);
+        let configPath;
+        const walk = function (directory) {
+            const nextDirectory = path.resolve(path.join(directory, path.sep, '..'));
+            const currentPath = path.normalize(path.join(directory, file));
+            if (fs.existsSync(currentPath)) {
+                // found the file
+                configPath = path.normalize(directory);
+            } else {
+                // reached file system root, let's stop
+                if (nextDirectory === directory) {
+                    return;
                 }
+                // otherwise recurse
+                walk(nextDirectory, file);
             }
-        ;
+        };
 
         // start the walk from outside require-dot-files directory
         file = file || defaults.files.config;
@@ -51,12 +45,10 @@ module.exports = {
             File Paths
         --------------- */
 
-        let
-            configPath = this.getPath(),
-            sourcePaths = {},
-            outputPaths = {},
-            folder
-        ;
+        const configPath = this.getPath();
+        const sourcePaths = {};
+        const outputPaths = {};
+        let folder;
 
         // resolve paths (config location + base + path)
         for (folder in config.paths.source) {
@@ -86,9 +78,9 @@ module.exports = {
 
         config.paths.assets = {
             source: '../../themes', // source asset path is always the same
-            uncompressed: './' + path.relative(config.paths.output.uncompressed, config.paths.output.themes).replace(/\\/g, '/'),
-            compressed: './' + path.relative(config.paths.output.compressed, config.paths.output.themes).replace(/\\/g, '/'),
-            packaged: './' + path.relative(config.paths.output.packaged, config.paths.output.themes).replace(/\\/g, '/'),
+            uncompressed: './' + path.relative(config.paths.output.uncompressed, config.paths.output.themes).replaceAll('\\', '/'),
+            compressed: './' + path.relative(config.paths.output.compressed, config.paths.output.themes).replaceAll('\\', '/'),
+            packaged: './' + path.relative(config.paths.output.packaged, config.paths.output.themes).replaceAll('\\', '/'),
         };
 
         /* --------------
@@ -97,7 +89,7 @@ module.exports = {
 
         if (config.permission) {
             config.hasPermissions = true;
-            config.parsedPermissions = typeof config.permission === 'string' ? parseInt(config.permission, 8) : config.permission;
+            config.parsedPermissions = typeof config.permission === 'string' ? Number.parseInt(config.permission, 8) : config.permission;
         } else {
             // pass a blank object to avoid causing errors
             config.permission = {};
@@ -123,7 +115,7 @@ module.exports = {
         const components = Array.isArray(config.components) && config.components.length > 0
             ? config.components
             : defaults.components;
-        const individuals =  Array.isArray(config.individuals) && config.individuals.length > 0
+        const individuals = Array.isArray(config.individuals) && config.individuals.length > 0
             ? config.individuals
             : [];
         const componentsExceptIndividuals = components.filter((component) => !individuals.includes(component));

@@ -320,12 +320,13 @@
 @variationMenuSecondary: true;
 @variationMenuPointing: true;
 @variationMenuVertical: true;
-@variationMenuTabular: true;
+@variationMenuTabbed: true;
 @variationMenuPagination: true;
 @variationMenuText: true;
 @variationMenuFluid: true;
 @variationMenuLabeled: true;
 @variationMenuStackable: true;
+@variationMenuCollapsible: true;
 @variationMenuFloated: true;
 @variationMenuCentered: true;
 @variationMenuFitted: true;
@@ -337,6 +338,7 @@
 @variationMenuEqualWidth: true;
 @variationMenuWrapping: true;
 @variationMenuWrapped: true;
+@variationMenuTabbedLegacyTabular: false;
 @variationMenuSizes: @variationAllSizes;
 @variationMenuColors: @variationAllColors;
 
@@ -523,6 +525,7 @@
 @variationAccordionVeryCompact: true;
 @variationAccordionRightDropdown: true;
 @variationAccordionTree: true;
+@variationAccordionExclusive: true;
 
 /* Calendar */
 @variationCalendarInverted: true;
@@ -789,7 +792,7 @@
 
 /* Emojis */
 @variationEmojiColons: true;
-@variationEmojiNoColons: true;
+@variationEmojiNoColons: false;
 @variationEmojiDisabled: true;
 @variationEmojiLoading: true;
 @variationEmojiLink: true;

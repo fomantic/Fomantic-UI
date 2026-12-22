@@ -18,15 +18,14 @@
 @disabledOpacity: 0.3;
 
 @black: #444c55;
-@orange: #fde07b;
 
 @linkColor: #0066c0;
 @linkHoverColor: #c45500;
 @linkHoverUnderline: underline;
 
-@borderColor: rgba(0, 0, 0, 0.13);
+@borderColor: rgb(0 0 0 / 0.13);
 @solidBorderColor: #ddd;
-@internalBorderColor: rgba(0, 0, 0, 0.06);
+@internalBorderColor: rgb(0 0 0 / 0.06);
 @selectedBorderColor: #51a7e8;
 
 /* Breakpoints */

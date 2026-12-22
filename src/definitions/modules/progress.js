@@ -19,47 +19,42 @@
         ? window
         : globalThis;
 
-    $.fn.progress = function (parameters) {
-        var
-            $allModules    = $(this),
+    $.fn.progress = function (...args) {
+        const $allModules = $(this);
 
-            time           = Date.now(),
-            performance    = [],
+        let time = Date.now();
+        let performance = [];
 
-            query          = arguments[0],
-            methodInvoked  = typeof query === 'string',
-            queryArguments = [].slice.call(arguments, 1),
+        const parameters = args[0];
+        const methodInvoked = typeof parameters === 'string';
+        const queryArguments = args.slice(1);
 
-            returnedValue
-        ;
+        let returnedValue;
 
         $allModules.each(function () {
-            var
-                settings          = $.isPlainObject(parameters)
-                    ? $.extend(true, {}, $.fn.progress.settings, parameters)
-                    : $.extend({}, $.fn.progress.settings),
+            const settings = $.isPlainObject(parameters)
+                ? $.extend(true, {}, $.fn.progress.settings, parameters)
+                : $.extend({}, $.fn.progress.settings);
 
-                className       = settings.className,
-                metadata        = settings.metadata,
-                namespace       = settings.namespace,
-                selector        = settings.selector,
-                error           = settings.error,
+            const className = settings.className;
+            const metadata = settings.metadata;
+            const namespace = settings.namespace;
+            const selector = settings.selector;
+            const error = settings.error;
 
-                eventNamespace  = '.' + namespace,
-                moduleNamespace = 'module-' + namespace,
+            const eventNamespace = '.' + namespace;
+            const moduleNamespace = 'module-' + namespace;
 
-                $module         = $(this),
-                $bars           = $(this).find(selector.bar),
-                $progresses     = $(this).find(selector.progress),
-                $label          = $(this).find(selector.label),
+            const $module = $(this);
+            const $bars = $(this).find(selector.bar);
+            const $progresses = $(this).find(selector.progress);
+            const $label = $(this).find(selector.label);
 
-                element         = this,
-                instance        = $module.data(moduleNamespace),
+            const element = this;
+            let instance = $module.data(moduleNamespace);
 
-                animating = false,
-                module
-            ;
-            module = {
+            let animating = false;
+            const module = {
                 helper: {
                     sum: function (nums) {
                         return Array.isArray(nums) ? nums.reduce(function (left, right) {
@@ -88,15 +83,15 @@
        * @returns {number} A precision. Could be 1, 10, 100, ... 1e+10.
        */
                     derivePrecision: function (min, total) {
-                        var precisionPower = 0;
-                        var precision = 1;
-                        var ratio = min / total;
+                        let precisionPower = 0;
+                        let precision = 1;
+                        let ratio = min / total;
                         while (precisionPower < 10) {
                             ratio *= precision;
                             if (ratio > 1) {
                                 break;
                             }
-                            precision = Math.pow(10, precisionPower++);
+                            precision = 10 ** precisionPower++;
                         }
 
                         return precision;
@@ -104,7 +99,7 @@
                     forceArray: function (element) {
                         return Array.isArray(element)
                             ? element
-                            : (!isNaN(element)
+                            : (!Number.isNaN(Number(element))
                                 ? [element]
                                 : (typeof element === 'string' ? element.split(',') : [])); // eslint-disable-line unicorn/no-nested-ternary
                     },
@@ -124,8 +119,7 @@
                     module.verbose('Storing instance of progress', module);
                     instance = module;
                     $module
-                        .data(moduleNamespace, module)
-                    ;
+                        .data(moduleNamespace, module);
                 },
                 destroy: function () {
                     module.verbose('Destroying previous progress for', $module);
@@ -151,13 +145,11 @@
 
                 read: {
                     metadata: function () {
-                        var
-                            data = {
-                                percent: module.helper.forceArray($module.data(metadata.percent)),
-                                total: $module.data(metadata.total),
-                                value: module.helper.forceArray($module.data(metadata.value)),
-                            }
-                        ;
+                        const data = {
+                            percent: module.helper.forceArray($module.data(metadata.percent)),
+                            total: $module.data(metadata.total),
+                            value: module.helper.forceArray($module.data(metadata.value)),
+                        };
                         if (data.total !== undefined) {
                             module.debug('Total value set from metadata', data.total);
                             module.set.total(data.total);
@@ -195,8 +187,7 @@
                             .one('transitionend' + eventNamespace, function (event) {
                                 clearTimeout(module.failSafeTimer);
                                 callback.call(this, event);
-                            })
-                        ;
+                            });
                         module.failSafeTimer = setTimeout(function () {
                             $bars.triggerHandler('transitionend');
                         }, settings.duration + settings.failSafeDelay);
@@ -205,10 +196,8 @@
                 },
 
                 increment: function (incrementValue) {
-                    var
-                        startValue,
-                        newValue
-                    ;
+                    let startValue;
+                    let newValue;
                     if (module.has.total()) {
                         startValue = module.get.value();
                         incrementValue = incrementValue || 1;
@@ -222,11 +211,9 @@
                     module.set.progress(newValue);
                 },
                 decrement: function (decrementValue) {
-                    var
-                        total     = module.get.total(),
-                        startValue,
-                        newValue
-                    ;
+                    const total = module.get.total();
+                    let startValue;
+                    let newValue;
                     if (total) {
                         startValue = module.get.value();
                         decrementValue = decrementValue || 1;
@@ -252,29 +239,21 @@
                 },
 
                 get: {
-                    text: function (templateText, index) {
-                        if (!index) {
-                            index = 0;
-                        }
-
-                        var
-                            value   = module.get.value(index),
-                            total   = module.get.total(),
-                            percent = animating
-                                ? module.get.displayPercent(index)
-                                : module.get.percent(index),
-                            left = total !== false
-                                ? Math.max(0, total - value)
-                                : 100 - percent
-                        ;
-                        templateText = templateText || '';
+                    text: function (templateText = '', index = 0) {
+                        const value = module.get.value(index);
+                        const total = module.get.total();
+                        const percent = animating
+                            ? module.get.displayPercent(index)
+                            : module.get.percent(index);
+                        const left = total !== false
+                            ? Math.max(0, total - value)
+                            : 100 - percent;
                         templateText = templateText
                             .replace('{value}', value)
                             .replace('{total}', total || 0)
                             .replace('{left}', left)
                             .replace('{percent}', percent)
-                            .replace('{bar}', settings.text.bars[index] || '')
-                        ;
+                            .replace('{bar}', settings.text.bars[index] || '');
                         module.verbose('Adding variables to progress bar text', templateText);
 
                         return templateText;
@@ -325,15 +304,13 @@
 
                     // gets current displayed percentage (if animating values, this is the intermediary value)
                     displayPercent: function (index) {
-                        var
-                            $bar           = $($bars[index]),
-                            barWidth       = $bar.width(),
-                            totalWidth     = $module.width(),
-                            minDisplay     = parseInt($bar.css('min-width'), 10),
-                            displayPercent = barWidth > minDisplay
-                                ? (barWidth / totalWidth) * 100
-                                : module.percent
-                        ;
+                        const $bar = $($bars[index]);
+                        const barWidth = $bar.width();
+                        const totalWidth = $module.width();
+                        const minDisplay = Number.parseInt($bar.css('min-width'), 10);
+                        const displayPercent = barWidth > minDisplay
+                            ? (barWidth / totalWidth) * 100
+                            : module.percent;
 
                         return settings.precision > 0
                             ? Math.round(displayPercent * (10 * settings.precision)) / (10 * settings.precision)
@@ -421,14 +398,14 @@
                     barWidth: function (values) {
                         module.debug('set bar width with ', values);
                         values = module.helper.forceArray(values);
-                        var firstNonZeroIndex = -1;
-                        var lastNonZeroIndex = -1;
-                        var valuesSum = module.helper.sum(values);
-                        var barCounts = $bars.length;
-                        var isMultiple = barCounts > 1;
-                        var percents = values.map(function (value, index) {
-                            var allZero = index === barCounts - 1 && valuesSum === 0;
-                            var $bar = $($bars[index]);
+                        let firstNonZeroIndex = -1;
+                        let lastNonZeroIndex = -1;
+                        const valuesSum = module.helper.sum(values);
+                        const barCounts = $bars.length;
+                        const isMultiple = barCounts > 1;
+                        const percents = values.map(function (value, index) {
+                            const allZero = index === barCounts - 1 && valuesSum === 0;
+                            const $bar = $($bars[index]);
                             if (value === 0 && isMultiple && !allZero) {
                                 $bar.css('display', 'none');
                             } else {
@@ -445,23 +422,21 @@
                                 });
                             }
 
-                            return parseFloat(value);
+                            return Number.parseFloat(value);
                         });
-                        values.forEach(function (_, index) {
-                            var $bar = $($bars[index]);
+                        for (const [index, _] of values.entries()) {
+                            const $bar = $($bars[index]);
                             $bar.css({
                                 borderTopLeftRadius: index === firstNonZeroIndex ? '' : '0',
                                 borderBottomLeftRadius: index === firstNonZeroIndex ? '' : '0',
                                 borderTopRightRadius: index === lastNonZeroIndex ? '' : '0',
                                 borderBottomRightRadius: index === lastNonZeroIndex ? '' : '0',
                             });
-                        });
+                        }
                         $module
-                            .attr('data-percent', percents)
-                        ;
+                            .attr('data-percent', percents);
                     },
-                    duration: function (duration) {
-                        duration = duration || settings.duration;
+                    duration: function (duration = settings.duration) {
                         duration = typeof duration === 'number'
                             ? duration + 'ms'
                             : duration;
@@ -469,8 +444,7 @@
                         $bars
                             .css({
                                 'transition-duration': duration,
-                            })
-                        ;
+                            });
                     },
                     percent: function (percents) {
                         percents = module.helper.forceArray(percents).map(function (percent) {
@@ -482,10 +456,10 @@
                                 ? Math.max(0, Math.min(100, percent))
                                 : percent;
                         });
-                        var hasTotal = module.has.total();
-                        var totalPercent = module.helper.sum(percents);
-                        var isMultipleValues = percents.length > 1 && hasTotal;
-                        var sumTotal = module.helper.sum(module.helper.forceArray(module.value));
+                        const hasTotal = module.has.total();
+                        const totalPercent = module.helper.sum(percents);
+                        const isMultipleValues = percents.length > 1 && hasTotal;
+                        const sumTotal = module.helper.sum(module.helper.forceArray(module.value));
                         if (isMultipleValues && sumTotal > module.total) {
                             // Sum values instead of percents to avoid precision issues when summing floats
                             module.error(error.sumExceedsTotal, sumTotal, module.total);
@@ -495,18 +469,17 @@
                         } else if (totalPercent < 0) {
                             module.error(error.tooLow, totalPercent);
                         } else {
-                            var autoPrecision = settings.precision > 0
+                            const autoPrecision = settings.precision > 0
                                 ? settings.precision
                                 : (isMultipleValues
                                     ? module.helper.derivePrecision(Math.min.apply(null, module.value), module.total)
                                     : 0);
 
                             // round display percentage
-                            var roundedPercents = percents.map(function (percent) {
+                            const roundedPercents = percents.map(function (percent) {
                                 return autoPrecision > 0
                                     ? Math.round(percent * (10 * autoPrecision)) / (10 * autoPrecision)
-                                    : Math.round(percent)
-                                ;
+                                    : Math.round(percent);
                             });
                             module.percent = roundedPercents;
                             if (hasTotal) {
@@ -522,21 +495,17 @@
                         settings.onChange.call(element, percents, module.value, module.total);
                     },
                     labelInterval: function () {
-                        var
-                            animationCallback = function () {
-                                module.verbose('Bar finished animating, removing continuous label updates');
-                                clearInterval(module.interval);
-                                animating = false;
-                                module.set.labels();
-                            }
-                        ;
+                        const animationCallback = function () {
+                            module.verbose('Bar finished animating, removing continuous label updates');
+                            clearInterval(module.interval);
+                            animating = false;
+                            module.set.labels();
+                        };
                         clearInterval(module.interval);
                         module.bind.transitionEnd(animationCallback);
                         animating = true;
                         module.interval = setInterval(function () {
-                            var
-                                isInDOM = $.contains(document.documentElement, element)
-                            ;
+                            const isInDOM = document.documentElement.contains(element);
                             if (!isInDOM) {
                                 clearInterval(module.interval);
                                 animating = false;
@@ -556,10 +525,7 @@
                             $label.text(text);
                         }
                     },
-                    state: function (percent) {
-                        percent = percent !== undefined
-                            ? percent
-                            : module.helper.sum(module.percent);
+                    state: function (percent = module.helper.sum(module.percent)) {
                         if (percent === 100) {
                             if (settings.autoSuccess && $bars.length === 1 && !(module.is.warning() || module.is.error() || module.is.success())) {
                                 module.set.success();
@@ -582,7 +548,7 @@
                     },
                     barLabel: function (text) {
                         $progresses.each(function (index, element) {
-                            var $progress = $(element);
+                            const $progress = $(element);
                             if (text !== undefined) {
                                 $progress.text(module.get.text(text, index));
                             } else if (settings.label === 'ratio' && module.has.total()) {
@@ -594,8 +560,7 @@
                             }
                         });
                     },
-                    active: function (text) {
-                        text = text || settings.text.active;
+                    active: function (text = settings.text.active) {
                         module.debug('Setting active state');
                         if (settings.showActivity && !module.is.active()) {
                             $module.addClass(className.active);
@@ -611,8 +576,7 @@
                             settings.onActive.call(element, module.value, module.total);
                         });
                     },
-                    success: function (text, keepState) {
-                        text = text || settings.text.success || settings.text.active;
+                    success: function (text = settings.text.success || settings.text.active, keepState = false) {
                         module.debug('Setting success state');
                         $module.addClass(className.success);
                         module.remove.active();
@@ -630,8 +594,7 @@
                             settings.onSuccess.call(element, module.total);
                         });
                     },
-                    warning: function (text, keepState) {
-                        text = text || settings.text.warning;
+                    warning: function (text = settings.text.warning, keepState = false) {
                         module.debug('Setting warning state');
                         $module.addClass(className.warning);
                         module.remove.active();
@@ -646,8 +609,7 @@
                             settings.onWarning.call(element, module.value, module.total);
                         });
                     },
-                    error: function (text, keepState) {
-                        text = text || settings.text.error;
+                    error: function (text = settings.text.error, keepState = false) {
                         module.debug('Setting error state');
                         $module.addClass(className.error);
                         module.remove.active();
@@ -685,9 +647,7 @@
 
                 update: {
                     toNextValue: function () {
-                        var
-                            nextValue = module.nextValue
-                        ;
+                        const nextValue = module.nextValue;
                         if (nextValue) {
                             module.debug('Update interval complete using last updated value', nextValue);
                             module.update.progress(nextValue);
@@ -695,14 +655,12 @@
                         }
                     },
                     progress: function (values) {
-                        var hasTotal = module.has.total();
+                        const hasTotal = module.has.total();
                         if (hasTotal) {
                             module.set.value(values);
                         }
-                        var percentCompletes = module.helper.forceArray(values).map(function (value) {
-                            var
-                                percentComplete
-                            ;
+                        const percentCompletes = module.helper.forceArray(values).map(function (value) {
+                            let percentComplete;
                             value = module.get.numericValue(value);
                             if (value === false) {
                                 module.error(error.nonNumeric, value);
@@ -745,39 +703,37 @@
                         return module[name];
                     }
                 },
-                debug: function () {
+                debug: function (...args) {
                     if (!settings.silent && settings.debug) {
                         if (settings.performance) {
-                            module.performance.log(arguments);
+                            module.performance.log(args);
                         } else {
                             module.debug = Function.prototype.bind.call(console.info, console, settings.name + ':');
-                            module.debug.apply(console, arguments);
+                            module.debug.apply(console, args);
                         }
                     }
                 },
-                verbose: function () {
+                verbose: function (...args) {
                     if (!settings.silent && settings.verbose && settings.debug) {
                         if (settings.performance) {
-                            module.performance.log(arguments);
+                            module.performance.log(args);
                         } else {
                             module.verbose = Function.prototype.bind.call(console.info, console, settings.name + ':');
-                            module.verbose.apply(console, arguments);
+                            module.verbose.apply(console, args);
                         }
                     }
                 },
-                error: function () {
+                error: function (...args) {
                     if (!settings.silent) {
                         module.error = Function.prototype.bind.call(console.error, console, settings.name + ':');
-                        module.error.apply(console, arguments);
+                        module.error.apply(console, args);
                     }
                 },
                 performance: {
                     log: function (message) {
-                        var
-                            currentTime,
-                            executionTime,
-                            previousTime
-                        ;
+                        let currentTime;
+                        let executionTime;
+                        let previousTime;
                         if (settings.performance) {
                             currentTime = Date.now();
                             previousTime = time || currentTime;
@@ -785,7 +741,7 @@
                             time = currentTime;
                             performance.push({
                                 Name: message[0],
-                                Arguments: [].slice.call(message, 1) || '',
+                                Arguments: message.slice(1),
                                 Element: element,
                                 'Execution Time': executionTime,
                             });
@@ -796,10 +752,8 @@
                         }, 500);
                     },
                     display: function () {
-                        var
-                            title = settings.name + ':',
-                            totalTime = 0
-                        ;
+                        let title = settings.name + ':';
+                        let totalTime = 0;
                         time = false;
                         clearTimeout(module.performance.timer);
                         $.each(performance, function (index, data) {
@@ -808,35 +762,24 @@
                         title += ' ' + totalTime + 'ms';
                         if (performance.length > 0) {
                             console.groupCollapsed(title);
-                            if (console.table) {
-                                console.table(performance);
-                            } else {
-                                $.each(performance, function (index, data) {
-                                    console.log(data.Name + ': ' + data['Execution Time'] + 'ms');
-                                });
-                            }
+                            console.table(performance);
                             console.groupEnd();
                         }
                         performance = [];
                     },
                 },
-                invoke: function (query, passedArguments, context) {
-                    var
-                        object = instance,
-                        maxDepth,
-                        found,
-                        response
-                    ;
-                    passedArguments = passedArguments || queryArguments;
-                    context = context || element;
+                invoke: function (query, passedArguments = queryArguments, context = element) {
+                    let object = instance;
+                    let maxDepth;
+                    let found;
+                    let response;
                     if (typeof query === 'string' && object !== undefined) {
                         query = query.split(/[ .]/);
                         maxDepth = query.length - 1;
                         $.each(query, function (depth, value) {
-                            var camelCaseValue = depth !== maxDepth
+                            const camelCaseValue = depth !== maxDepth
                                 ? value + query[depth + 1].charAt(0).toUpperCase() + query[depth + 1].slice(1)
-                                : query
-                            ;
+                                : query;
                             if ($.isPlainObject(object[camelCaseValue]) && (depth !== maxDepth)) {
                                 object = object[camelCaseValue];
                             } else if (object[camelCaseValue] !== undefined) {
@@ -877,7 +820,7 @@
                 if (instance === undefined) {
                     module.initialize();
                 }
-                module.invoke(query);
+                module.invoke(parameters);
             } else {
                 if (instance !== undefined) {
                     instance.invoke('destroy');

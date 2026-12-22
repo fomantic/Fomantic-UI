@@ -12,29 +12,24 @@
 
 */
 
-const
-    // node dependencies
-    fs        = require('fs-extra'),
-    path      = require('path'),
-    console   = require('@fomantic/better-console'),
-    git       = require('@fomantic/gulp-git'),
+// node dependencies
+const fs = require('fs-extra');
+const path = require('node:path');
+const console = require('@fomantic/better-console');
+const git = require('@fomantic/gulp-git');
 
-    // admin files
-    release   = require('../../config/admin/release'),
+// admin files
+const release = require('../../config/admin/release');
 
-    // oAuth configuration for GitHub
-    oAuth     = fs.pathExistsSync(path.join(__dirname, '/../../config/admin/oauth.js'))
-        ? require('../../config/admin/oauth.js') // eslint-disable-line import/extensions
-        : false
-;
+// oAuth configuration for GitHub
+const oAuth = fs.pathExistsSync(path.join(__dirname, '/../../config/admin/oauth.js'))
+    ? require('../../config/admin/oauth.js') // eslint-disable-line import/extensions
+    : false;
 
 module.exports = function (callback) {
-    let
-        index = -1,
-        total = release.distributions.length,
-        timer,
-        stepRepo
-    ;
+    let index = -1;
+    const total = release.distributions.length;
+    let timer;
 
     if (!oAuth) {
         console.error('Must add oauth token for GitHub in tasks/config/admin/oauth.js');
@@ -43,7 +38,7 @@ module.exports = function (callback) {
     }
 
     // Do Git commands synchronously per component, to avoid issues
-    stepRepo = function () {
+    const stepRepo = function () {
         index += 1;
 
         if (index >= total) {
@@ -52,18 +47,16 @@ module.exports = function (callback) {
             return;
         }
 
-        let
-            component          = release.distributions[index],
-            lowerCaseComponent = component.toLowerCase(),
-            outputDirectory    = path.resolve(release.outputRoot + lowerCaseComponent),
-            repoName           = release.distRepoRoot + component,
+        const component = release.distributions[index];
+        const lowerCaseComponent = component.toLowerCase();
+        const outputDirectory = path.resolve(release.outputRoot + lowerCaseComponent);
+        const repoName = release.distRepoRoot + component;
 
-            gitOptions         = { cwd: outputDirectory },
-            pullOptions        = { args: '-q', cwd: outputDirectory, quiet: true },
-            resetOptions       = { args: '-q --hard', cwd: outputDirectory, quiet: true },
-            gitURL             = 'git@github.com:' + release.org + '/' + repoName + '.git',
-            localRepoSetup     = fs.pathExistsSync(path.join(outputDirectory, '.git'))
-        ;
+        const gitOptions = { cwd: outputDirectory };
+        const pullOptions = { args: '-q', cwd: outputDirectory, quiet: true };
+        const resetOptions = { args: '-q --hard', cwd: outputDirectory, quiet: true };
+        const gitURL = 'git@github.com:' + release.org + '/' + repoName + '.git';
+        const localRepoSetup = fs.pathExistsSync(path.join(outputDirectory, '.git'));
 
         console.log('Processing repository: ' + outputDirectory);
 

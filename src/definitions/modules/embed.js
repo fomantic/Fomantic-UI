@@ -19,48 +19,43 @@
         ? window
         : globalThis;
 
-    $.fn.embed = function (parameters) {
-        var
-            $allModules     = $(this),
+    $.fn.embed = function (...args) {
+        const $allModules = $(this);
 
-            time            = Date.now(),
-            performance     = [],
+        let time = Date.now();
+        let performance = [];
 
-            query           = arguments[0],
-            methodInvoked   = typeof query === 'string',
-            queryArguments  = [].slice.call(arguments, 1),
+        const parameters = args[0];
+        const methodInvoked = typeof parameters === 'string';
+        const queryArguments = args.slice(1);
 
-            returnedValue
-        ;
+        let returnedValue;
 
         $allModules.each(function () {
-            var
-                settings        = $.isPlainObject(parameters)
-                    ? $.extend(true, {}, $.fn.embed.settings, parameters)
-                    : $.extend({}, $.fn.embed.settings),
+            const settings = $.isPlainObject(parameters)
+                ? $.extend(true, {}, $.fn.embed.settings, parameters)
+                : $.extend({}, $.fn.embed.settings);
 
-                selector        = settings.selector,
-                className       = settings.className,
-                sources         = settings.sources,
-                error           = settings.error,
-                metadata        = settings.metadata,
-                namespace       = settings.namespace,
-                templates       = settings.templates,
+            const selector = settings.selector;
+            const className = settings.className;
+            const sources = settings.sources;
+            const error = settings.error;
+            const metadata = settings.metadata;
+            const namespace = settings.namespace;
+            const templates = settings.templates;
 
-                eventNamespace  = '.' + namespace,
-                moduleNamespace = 'module-' + namespace,
+            const eventNamespace = '.' + namespace;
+            const moduleNamespace = 'module-' + namespace;
 
-                $module         = $(this),
-                $placeholder    = $module.find(selector.placeholder),
-                $icon           = $module.find(selector.icon),
-                $embed          = $module.find(selector.embed),
+            const $module = $(this);
+            let $placeholder = $module.find(selector.placeholder);
+            let $icon = $module.find(selector.icon);
+            let $embed = $module.find(selector.embed);
 
-                element         = this,
-                instance        = $module.data(moduleNamespace),
-                module
-            ;
+            const element = this;
+            let instance = $module.data(moduleNamespace);
 
-            module = {
+            const module = {
 
                 initialize: function () {
                     module.debug('Initializing embed');
@@ -74,8 +69,7 @@
                     module.verbose('Storing instance of module', module);
                     instance = module;
                     $module
-                        .data(moduleNamespace, module)
-                    ;
+                        .data(moduleNamespace, module);
                 },
 
                 destroy: function () {
@@ -83,8 +77,7 @@
                     module.reset();
                     $module
                         .removeData(moduleNamespace)
-                        .off(eventNamespace)
-                    ;
+                        .off(eventNamespace);
                 },
 
                 refresh: function () {
@@ -100,16 +93,13 @@
                             module.debug('Adding placeholder events');
                             $module
                                 .on('click' + eventNamespace, selector.placeholder, module.createAndShow)
-                                .on('click' + eventNamespace, selector.icon, module.createAndShow)
-                            ;
+                                .on('click' + eventNamespace, selector.icon, module.createAndShow);
                         }
                     },
                 },
 
                 create: function () {
-                    var
-                        placeholder = module.get.placeholder()
-                    ;
+                    const placeholder = module.get.placeholder();
                     if (placeholder) {
                         module.createPlaceholder();
                     } else {
@@ -117,32 +107,26 @@
                     }
                 },
 
-                createPlaceholder: function (placeholder) {
-                    var
-                        icon  = module.get.icon(),
-                        alt   = module.get.alt()
-                    ;
-                    placeholder = placeholder || module.get.placeholder();
+                createPlaceholder: function (placeholder = module.get.placeholder()) {
+                    const icon = module.get.icon();
+                    const alt = module.get.alt();
                     $module.html(templates.placeholder(placeholder, icon, alt));
                     module.debug('Creating placeholder for embed', placeholder, icon, alt);
                 },
 
-                createEmbed: function (url) {
+                createEmbed: function (url = module.get.url()) {
                     module.refresh();
-                    url = url || module.get.url();
                     $embed = $('<div/>')
                         .addClass(className.embed)
                         .html(module.generate.embed(url))
-                        .appendTo($module)
-                    ;
+                        .appendTo($module);
                     settings.onCreate.call(element, url);
                     module.debug('Creating embed object', $embed);
                 },
 
                 changeEmbed: function (url) {
                     $embed
-                        .html(module.generate.embed(url))
-                    ;
+                        .html(module.generate.embed(url));
                 },
 
                 createAndShow: function () {
@@ -155,8 +139,7 @@
                     module.debug('Changing video to ', source, id, url);
                     $module
                         .data(metadata.source, source)
-                        .data(metadata.id, id)
-                    ;
+                        .data(metadata.id, id);
                     if (url) {
                         $module.data(metadata.url, url);
                     } else {
@@ -218,14 +201,14 @@
                             : module.determine.source());
                     },
                     type: function () {
-                        var source = module.get.source();
+                        const source = module.get.source();
 
                         return sources[source] !== undefined
                             ? sources[source].type
                             : false;
                     },
-                    url: function () {
-                        return settings.url || ($module.data(metadata.url) !== undefined
+                    url: function (url) {
+                        return url || settings.url || ($module.data(metadata.url) !== undefined
                             ? $module.data(metadata.url)
                             : module.determine.url());
                     },
@@ -237,11 +220,8 @@
                             settings.autoplay = true;
                         }
                     },
-                    source: function (url) {
-                        var
-                            matchedSource = false
-                        ;
-                        url = url || module.get.url();
+                    source: function (url = module.get.url()) {
+                        let matchedSource = false;
                         if (url) {
                             $.each(sources, function (name, source) {
                                 if (url.search(source.domain) !== -1) {
@@ -255,21 +235,16 @@
                         return matchedSource;
                     },
                     icon: function () {
-                        var
-                            source = module.get.source()
-                        ;
+                        const source = module.get.source();
 
                         return sources[source] !== undefined
                             ? sources[source].icon
                             : false;
                     },
                     url: function () {
-                        var
-                            id     = settings.id || $module.data(metadata.id),
-                            source = settings.source || $module.data(metadata.source),
-                            url
-                        ;
-                        url = sources[source] !== undefined
+                        const id = settings.id || $module.data(metadata.id);
+                        const source = settings.source || $module.data(metadata.source);
+                        const url = sources[source] !== undefined
                             ? sources[source].url.replace('{id}', id)
                             : false;
                         if (url) {
@@ -294,8 +269,7 @@
                             .removeData(metadata.placeholder)
                             .removeData(metadata.alt)
                             .removeData(metadata.source)
-                            .removeData(metadata.url)
-                        ;
+                            .removeData(metadata.url);
                     },
                     active: function () {
                         $module.removeClass(className.active);
@@ -307,12 +281,12 @@
 
                 encode: {
                     parameters: function (parameters) {
-                        var
-                            urlString = [],
-                            index
-                        ;
+                        const urlString = [];
+                        let index;
                         for (index in parameters) {
-                            urlString.push(encodeURIComponent(index) + '=' + encodeURIComponent(parameters[index]));
+                            if (Object.prototype.hasOwnProperty.call(parameters, index)) {
+                                urlString.push(encodeURIComponent(index) + '=' + encodeURIComponent(parameters[index]));
+                            }
                         }
 
                         return urlString.join('&amp;');
@@ -322,11 +296,9 @@
                 generate: {
                     embed: function (url) {
                         module.debug('Generating embed html');
-                        var
-                            source = module.get.source(),
-                            html,
-                            parameters
-                        ;
+                        const source = module.get.source();
+                        let html;
+                        let parameters;
                         url = module.get.url(url);
                         if (url) {
                             parameters = module.generate.parameters(source);
@@ -337,13 +309,10 @@
 
                         return html;
                     },
-                    parameters: function (source, extraParameters) {
-                        var
-                            parameters = sources[source] && sources[source].parameters !== undefined
-                                ? sources[source].parameters(settings)
-                                : {}
-                        ;
-                        extraParameters = extraParameters || settings.parameters;
+                    parameters: function (source, extraParameters = settings.parameters) {
+                        let parameters = sources[source] && sources[source].parameters !== undefined
+                            ? sources[source].parameters(settings)
+                            : {};
                         if (extraParameters) {
                             parameters = $.extend({}, parameters, extraParameters);
                         }
@@ -399,39 +368,37 @@
                         return module[name];
                     }
                 },
-                debug: function () {
+                debug: function (...args) {
                     if (!settings.silent && settings.debug) {
                         if (settings.performance) {
-                            module.performance.log(arguments);
+                            module.performance.log(args);
                         } else {
                             module.debug = Function.prototype.bind.call(console.info, console, settings.name + ':');
-                            module.debug.apply(console, arguments);
+                            module.debug.apply(console, args);
                         }
                     }
                 },
-                verbose: function () {
+                verbose: function (...args) {
                     if (!settings.silent && settings.verbose && settings.debug) {
                         if (settings.performance) {
-                            module.performance.log(arguments);
+                            module.performance.log(args);
                         } else {
                             module.verbose = Function.prototype.bind.call(console.info, console, settings.name + ':');
-                            module.verbose.apply(console, arguments);
+                            module.verbose.apply(console, args);
                         }
                     }
                 },
-                error: function () {
+                error: function (...args) {
                     if (!settings.silent) {
                         module.error = Function.prototype.bind.call(console.error, console, settings.name + ':');
-                        module.error.apply(console, arguments);
+                        module.error.apply(console, args);
                     }
                 },
                 performance: {
                     log: function (message) {
-                        var
-                            currentTime,
-                            executionTime,
-                            previousTime
-                        ;
+                        let currentTime;
+                        let executionTime;
+                        let previousTime;
                         if (settings.performance) {
                             currentTime = Date.now();
                             previousTime = time || currentTime;
@@ -439,7 +406,7 @@
                             time = currentTime;
                             performance.push({
                                 Name: message[0],
-                                Arguments: [].slice.call(message, 1) || '',
+                                Arguments: message.slice(1),
                                 Element: element,
                                 'Execution Time': executionTime,
                             });
@@ -450,10 +417,8 @@
                         }, 500);
                     },
                     display: function () {
-                        var
-                            title = settings.name + ':',
-                            totalTime = 0
-                        ;
+                        let title = settings.name + ':';
+                        let totalTime = 0;
                         time = false;
                         clearTimeout(module.performance.timer);
                         $.each(performance, function (index, data) {
@@ -465,35 +430,24 @@
                         }
                         if (performance.length > 0) {
                             console.groupCollapsed(title);
-                            if (console.table) {
-                                console.table(performance);
-                            } else {
-                                $.each(performance, function (index, data) {
-                                    console.log(data.Name + ': ' + data['Execution Time'] + 'ms');
-                                });
-                            }
+                            console.table(performance);
                             console.groupEnd();
                         }
                         performance = [];
                     },
                 },
-                invoke: function (query, passedArguments, context) {
-                    var
-                        object = instance,
-                        maxDepth,
-                        found,
-                        response
-                    ;
-                    passedArguments = passedArguments || queryArguments;
-                    context = context || element;
+                invoke: function (query, passedArguments = queryArguments, context = element) {
+                    let object = instance;
+                    let maxDepth;
+                    let found;
+                    let response;
                     if (typeof query === 'string' && object !== undefined) {
                         query = query.split(/[ .]/);
                         maxDepth = query.length - 1;
                         $.each(query, function (depth, value) {
-                            var camelCaseValue = depth !== maxDepth
+                            const camelCaseValue = depth !== maxDepth
                                 ? value + query[depth + 1].charAt(0).toUpperCase() + query[depth + 1].slice(1)
-                                : query
-                            ;
+                                : query;
                             if ($.isPlainObject(object[camelCaseValue]) && (depth !== maxDepth)) {
                                 object = object[camelCaseValue];
                             } else if (object[camelCaseValue] !== undefined) {
@@ -534,7 +488,7 @@
                 if (instance === undefined) {
                     module.initialize();
                 }
-                module.invoke(query);
+                module.invoke(parameters);
             } else {
                 if (instance !== undefined) {
                     instance.invoke('destroy');
@@ -646,8 +600,7 @@
 
         templates: {
             escape: function (string) {
-                const badChars = /["'<>]|&(?![\d#A-Za-z]{1,12};)/g;
-                const escape = {
+                const escapeMap = {
                     '"': '&quot;',
                     '&': '&amp;',
                     "'": '&apos;',
@@ -655,13 +608,11 @@
                     '>': '&gt;',
                 };
 
-                return string.replace(badChars, (chr) => escape[chr]);
+                return String(string).replace(/["&'<>]/g, (chr) => escapeMap[chr]);
             },
             iframe: function (url, parameters) {
-                var
-                    src = url,
-                    escape = $.fn.embed.settings.templates.escape
-                ;
+                let src = url;
+                const escape = $.fn.embed.settings.templates.escape;
                 if (parameters) {
                     src += '?' + parameters;
                 }
@@ -672,10 +623,8 @@
                     + ' msallowFullScreen allowFullScreen></iframe>';
             },
             placeholder: function (image, icon, alt) {
-                var
-                    html = '',
-                    escape = $.fn.embed.settings.templates.escape
-                ;
+                let html = '';
+                const escape = $.fn.embed.settings.templates.escape;
                 if (icon) {
                     html += '<i class="' + escape(icon) + ' icon"></i>';
                 }

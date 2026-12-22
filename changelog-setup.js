@@ -1,20 +1,32 @@
-const semver = require('semver'); // eslint-disable-line import/no-extraneous-dependencies
+const semver = require('semver');
 
-let changelogDeps  = {},
-    loopVersion = '',
-    uniqueCommits = []
-;
+let changelogDeps = {};
+let loopVersion = '';
+let uniqueCommits = [];
+let isMajor = false;
+let isMinor = false;
 const issueLinks = function (item) {
     if (typeof loopVersion !== 'string') {
         return item;
     }
-    let repository = semver.gte(loopVersion, '2.4.0') ? 'fomantic/Fomantic-UI' : 'Semantic-Org/Semantic-UI';
+    const repository = semver.gte(loopVersion, '2.4.0') ? 'fomantic/Fomantic-UI' : 'Semantic-Org/Semantic-UI';
     item.subject = item.subject.replace(/#(\d+)([ ,]|$)/, '[`#$1`](https://github.com/' + repository + '/issues/$1) ');
 
     return item;
 };
 
 module.exports = function (Handlebars) {
+    Handlebars.registerHelper('commit-collector', (merges, commits, major, minor, options) => {
+        const commitsFromMerges = merges.map((merge) => merge.commit);
+        const result = [...commits, ...commitsFromMerges];
+        isMajor = major;
+        isMinor = minor;
+
+        return options.fn(result);
+    });
+
+    Handlebars.registerHelper('commit-list-breaking', (context, options) => (isMajor || isMinor ? Handlebars.helpers['commit-list-enhanced'](context, options) : ''));
+
     Handlebars.registerHelper('commit-list-enhanced', (context, options) => {
         const {
             exclude,
@@ -84,7 +96,7 @@ module.exports = function (Handlebars) {
         if (!(typeof text === 'string')) {
             return '';
         }
-        let result = text.replace(/^(\w+(\([^()]+\))?:|\[[\w ]+]) */, '');
+        const result = text.replace(/^(\w+(\([^()]+\))?:|\[[\w ]+]) */, '');
 
         return new Handlebars.SafeString(result);
     });
@@ -93,7 +105,7 @@ module.exports = function (Handlebars) {
         if (!(typeof text === 'string')) {
             return '';
         }
-        let result = text.replace(/add ([\dA-Za-z-]+) as a contributor/, '[`$1`](https://github.com/$1)');
+        const result = text.replace(/add ([\dA-Za-z-]+) as a contributor/, '[`$1`](https://github.com/$1)');
 
         return Handlebars.helpers.noprefix(result);
     });
@@ -113,79 +125,83 @@ module.exports = function (Handlebars) {
         loopVersion = options.data.root.releases[options.data.index].tag;
 
         changelogDeps = {};
-        const
-            depsRegex = /(?:build\(deps[A-Za-z-]*\):|\[Snyk]) (?:\[?[Ss]ecurity]? )?(?:bump|upgrade) ([\w./@-]+) from (\d+\.\d+\.\d+) to (\d+\.\d+\.\d+)/,
-            detectVersionRange = function (item) {
-                let subjectDetails = item.subject.match(depsRegex);
+        const depsRegex = /(?:build\(deps[A-Za-z-]*\):|\[Snyk]) (?:\[?[Ss]ecurity]? )?(?:bump|upgrade) ([\w./@-]+) from (\d+\.\d+\.\d+) to (\d+\.\d+\.\d+)/;
+        const detectVersionRange = function (item) {
+            const subjectDetails = item.subject.match(depsRegex);
+            if (!subjectDetails) {
+                return true;
+            }
+
+            const depPackage = subjectDetails[1];
+            const depVersionFrom = subjectDetails[2];
+            const depVersionTo = subjectDetails[3];
+            if (!changelogDeps[depPackage]) {
+                changelogDeps[depPackage] = {
+                    from: '999.999.999',
+                    to: '0.0.0',
+                };
+            }
+            if (semver.lt(depVersionFrom, changelogDeps[depPackage].from)) {
+                changelogDeps[depPackage].from = depVersionFrom;
+            }
+            if (semver.gte(depVersionTo, changelogDeps[depPackage].to)) {
+                changelogDeps[depPackage].to = depVersionTo;
+
+                return true;
+            }
+
+            return false;
+        };
+        uniqueCommits = [];
+        const list = context
+            .filter((item) => {
+                const commit = item.commit || item;
+                if (exclude) {
+                    const pattern = new RegExp(exclude, 'm');
+                    if (pattern.test(commit.message)) {
+                        return false;
+                    }
+                }
+                if (message) {
+                    const pattern = new RegExp(message, 'm');
+
+                    return pattern.test(commit.message);
+                }
+                if (subject) {
+                    const pattern = new RegExp(subject);
+
+                    return pattern.test(commit.subject);
+                }
+
+                return true;
+            })
+            .filter((item) => {
+                if (uniqueCommits.includes(item.subject)) {
+                    return false;
+                }
+                uniqueCommits.push(item.subject);
+
+                return true;
+            })
+            .filter(detectVersionRange)
+            // second round as the previous list came unordered from git
+            .filter(detectVersionRange)
+            // adjust from version to create the whole range in one line (linked to the latest commit)
+            .map((item) => {
+                const subjectDetails = item.subject.match(depsRegex);
                 if (!subjectDetails) {
-                    return true;
-                }
-
-                let depPackage = subjectDetails[1],
-                    depVersionFrom = subjectDetails[2],
-                    depVersionTo = subjectDetails[3]
-                ;
-                if (!changelogDeps[depPackage]) {
-                    changelogDeps[depPackage] = {
-                        from: '999.999.999',
-                        to: '0.0.0',
-                    };
-                }
-                if (semver.lt(depVersionFrom, changelogDeps[depPackage].from)) {
-                    changelogDeps[depPackage].from = depVersionFrom;
-                }
-                if (semver.gte(depVersionTo, changelogDeps[depPackage].to)) {
-                    changelogDeps[depPackage].to = depVersionTo;
-
-                    return true;
-                }
-
-                return false;
-            },
-            list = context
-                .filter((item) => {
-                    const commit = item.commit || item;
-                    if (exclude) {
-                        const pattern = new RegExp(exclude, 'm');
-                        if (pattern.test(commit.message)) {
-                            return false;
-                        }
-                    }
-                    if (message) {
-                        const pattern = new RegExp(message, 'm');
-
-                        return pattern.test(commit.message);
-                    }
-                    if (subject) {
-                        const pattern = new RegExp(subject);
-
-                        return pattern.test(commit.subject);
-                    }
-
-                    return true;
-                })
-                .filter(detectVersionRange)
-                // second round as the previous list came unordered from git
-                .filter(detectVersionRange)
-                // adjust from version to create the whole range in one line (linked to the latest commit)
-                .map((item) => {
-                    let subjectDetails = item.subject.match(depsRegex);
-                    if (!subjectDetails) {
-                        return item;
-                    }
-                    let
-                        depPackage = subjectDetails[1],
-                        depVersionFrom = subjectDetails[2]
-                    ;
-                    item.subject = item.subject.replace(depVersionFrom, changelogDeps[depPackage].from);
-
                     return item;
-                })
-                .map(issueLinks)
-                .map((item) => options.fn(item))
-                .sort()
-                .join('')
-        ;
+                }
+                const depPackage = subjectDetails[1];
+                const depVersionFrom = subjectDetails[2];
+                item.subject = item.subject.replace(depVersionFrom, changelogDeps[depPackage].from);
+
+                return item;
+            })
+            .map(issueLinks)
+            .map((item) => options.fn(item))
+            .sort()
+            .join('');
         if (!list) {
             return '';
         }
