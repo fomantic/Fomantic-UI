@@ -38,4 +38,5 @@ jobs:
       env:
         CI: true
       run: |
+        sed '/^\/dist\/$/d' -i .gitignore
         npm publish --tag nightly
