@@ -79,7 +79,8 @@
 .ui.table > thead {
     box-shadow: @headerBoxShadow;
 }
-.ui.table > thead > tr > th {
+.ui.table > thead > tr > th,
+.ui.table > thead > tr > td {
     cursor: auto;
     background: @headerBackground;
     text-align: @headerAlign;
@@ -93,17 +94,21 @@
     border-left: @headerDivider;
 }
 
-.ui.table > thead > tr > th:first-child {
+.ui.table > thead > tr > th:first-child,
+.ui.table > thead > tr > td:first-child {
     border-left: none;
 }
 
-.ui.table > thead > tr:first-child > th:first-child {
+.ui.table > thead > tr:first-child > th:first-child,
+.ui.table > thead > tr:first-child > td:first-child {
     border-radius: @borderRadius 0 0 0;
 }
-.ui.table > thead > tr:first-child > th:last-child {
+.ui.table > thead > tr:first-child > th:last-child,
+.ui.table > thead > tr:first-child > td:last-child {
     border-radius: 0 @borderRadius 0 0;
 }
-.ui.table > thead > tr:first-child > th:only-child {
+.ui.table > thead > tr:first-child > th:only-child,
+.ui.table > thead > tr:first-child > td:only-child {
     border-radius: @borderRadius @borderRadius 0 0;
 }
 
@@ -197,6 +202,7 @@
     .ui.table@{notUnstackable} > tbody > tr,
     .ui.table@{notUnstackable} > tr > th@{notRowSpanned},
     .ui.table@{notUnstackable} > thead > tr > th@{notRowSpanned},
+    .ui.table@{notUnstackable} > thead > tr > td@{notRowSpanned},
     .ui.table@{notUnstackable} > tbody > tr > th@{notRowSpanned},
     .ui.table@{notUnstackable} > tfoot > tr > th@{notRowSpanned},
     .ui.table@{notUnstackable} > tr > td@{notRowSpanned},
@@ -223,6 +229,7 @@
 
     .ui.ui.ui.ui.table@{notUnstackable} > tr > th,
     .ui.ui.ui.ui.table@{notUnstackable} > thead > tr > th,
+    .ui.ui.ui.ui.table@{notUnstackable} > thead > tr > td,
     .ui.ui.ui.ui.table@{notUnstackable} > tbody > tr > th,
     .ui.ui.ui.ui.table@{notUnstackable} > tfoot > tr > th,
     .ui.ui.ui.ui.table@{notUnstackable} > tr > td,
@@ -235,6 +242,7 @@
     }
     .ui.table@{notUnstackable} > tr > th:first-child,
     .ui.table@{notUnstackable} > thead > tr > th:first-child,
+    .ui.table@{notUnstackable} > thead > tr > td:first-child,
     .ui.table@{notUnstackable} > tbody > tr > th:first-child,
     .ui.table@{notUnstackable} > tfoot > tr > th:first-child,
     .ui.table@{notUnstackable} > tr > td:first-child,
@@ -885,6 +893,7 @@
         .ui[class*="tablet stackable"].table > tbody > tr,
         .ui[class*="tablet stackable"].table > tr,
         .ui[class*="tablet stackable"].table > thead > tr > th@{notRowSpanned},
+.ui[class*="tablet stackable"].table > thead > tr > td@{notRowSpanned},
         .ui[class*="tablet stackable"].table > tbody > tr > th@{notRowSpanned},
         .ui[class*="tablet stackable"].table > tfoot > tr > th@{notRowSpanned},
         .ui[class*="tablet stackable"].table > tr > th@{notRowSpanned},
@@ -913,6 +922,7 @@
             box-shadow: @responsiveRowBoxShadow;
         }
         .ui[class*="tablet stackable"].table > thead > tr > th,
+.ui[class*="tablet stackable"].table > thead > tr > td,
         .ui[class*="tablet stackable"].table > tbody > tr > th,
         .ui[class*="tablet stackable"].table > tfoot > tr > th,
         .ui[class*="tablet stackable"].table > tr > th,
@@ -1596,6 +1606,7 @@
         border: @invertedBorder;
     }
     .ui.ui.inverted.table > thead > tr > th,
+.ui.ui.inverted.table > thead > tr > td,
     .ui.ui.inverted.table > tbody > tr > th,
     .ui.ui.inverted.table > tr > th {
         background-color: @invertedHeaderBackground;
@@ -1668,6 +1679,7 @@
         box-shadow: none;
     }
     .ui.ui.basic.table > thead > tr > th,
+.ui.ui.basic.table > thead > tr > td,
     .ui.ui.basic.table > tbody > tr > th,
     .ui.ui.basic.table > tfoot > tr > th,
     .ui.ui.basic.table > tr > th {
@@ -1694,6 +1706,7 @@
         }
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > tr > th,
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > thead > tr > th,
+.ui[class*="very basic"].table@{notSortable}@{notStriped} > thead > tr > td,
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > tbody > tr > th,
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > tfoot > tr > th,
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > tr > td,
@@ -1702,6 +1715,7 @@
         }
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > tr > th:first-child,
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > thead > tr > th:first-child,
+.ui[class*="very basic"].table@{notSortable}@{notStriped} > thead > tr > td:first-child,
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > tbody > tr > th:first-child,
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > tfoot > tr > th:first-child,
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > tr > td:first-child,
@@ -1711,6 +1725,7 @@
         }
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > tr > th:last-child,
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > thead > tr > th:last-child,
+.ui[class*="very basic"].table@{notSortable}@{notStriped} > thead > tr > td:last-child,
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > tbody > tr > th:last-child,
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > tfoot > tr > th:last-child,
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > tr > td:last-child,
@@ -1718,7 +1733,8 @@
         .ui[class*="very basic"].table@{notSortable}@{notStriped} > tfoot > tr > td:last-child {
             padding-right: 0;
         }
-        .ui[class*="very basic"].table@{notSortable}@{notStriped} > thead > tr:first-child > th {
+        .ui[class*="very basic"].table@{notSortable}@{notStriped} > thead > tr:first-child > th,
+.ui[class*="very basic"].table@{notSortable}@{notStriped} > thead > tr:first-child > td {
             padding-top: 0;
         }
     }
@@ -1731,6 +1747,7 @@
 
     .ui.celled.table > tr > th,
     .ui.celled.table > thead > tr > th,
+.ui.celled.table > thead > tr > td,
     .ui.celled.table > tbody > tr > th,
     .ui.celled.table > tfoot > tr > th,
     .ui.celled.table > tr > td,
@@ -1746,6 +1763,7 @@
     }
     .ui.celled.table > tr > th:first-child,
     .ui.celled.table > thead > tr > th:first-child,
+.ui.celled.table > thead > tr > td:first-child,
     .ui.celled.table > tbody > tr > th:first-child,
     .ui.celled.table > tfoot > tr > th:first-child,
     .ui.celled.table > tr > td:first-child,
